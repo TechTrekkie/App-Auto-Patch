@@ -20,6 +20,9 @@ concurrency:
 
 env:
   ORG_REPO: App-Auto-Patch/App-Auto-Patch
+  # Only consider releases published on/after this date - older releases are intentionally
+  # left alone (e.g. pre-dating this automation, or already handled manually).
+  MIN_RELEASE_DATE: '2026-07-10T00:00:00Z'
 
 jobs:
   check-and-build:
@@ -32,7 +35,7 @@ jobs:
         run: |
           set -e
           tag=""
-          for row in $(gh api "repos/${ORG_REPO}/releases" --paginate --jq '.[] | select(.draft==false) | [.tag_name, ([.assets[].name] | join(","))] | join("|")'); do
+          for row in $(gh api "repos/${ORG_REPO}/releases" --paginate --jq --arg mindate "${MIN_RELEASE_DATE}" '.[] | select(.draft==false) | select(.published_at >= $mindate) | [.tag_name, ([.assets[].name] | join(","))] | join("|")'); do
             row_tag="${row%%|*}"
             row_assets="${row#*|}"
             if [[ "${row_assets}" != *.pkg* ]]; then

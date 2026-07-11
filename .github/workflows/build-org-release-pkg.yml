@@ -35,7 +35,9 @@ jobs:
         run: |
           set -e
           tag=""
-          for row in $(gh api "repos/${ORG_REPO}/releases" --paginate --jq --arg mindate "${MIN_RELEASE_DATE}" '.[] | select(.draft==false) | select(.published_at >= $mindate) | [.tag_name, ([.assets[].name] | join(","))] | join("|")'); do
+          for row in $(gh api "repos/${ORG_REPO}/releases" --paginate \
+              | jq -r --arg mindate "${MIN_RELEASE_DATE}" \
+                  '.[] | select(.draft==false) | select(.published_at >= $mindate) | [.tag_name, ([.assets[].name] | join(","))] | join("|")'); do
             row_tag="${row%%|*}"
             row_assets="${row#*|}"
             if [[ "${row_assets}" != *.pkg* ]]; then
